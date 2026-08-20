@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>克里斯托弗·诺兰 生平电影「夯/拉」天梯榜</title>
+<style>
+:root {
+  --bg: #0a0e17;
+  --surface: #111827;
+  --surface2: #1a2338;
+  --border: rgba(255,255,255,0.07);
+  --text: #dde4f0;
+  --muted: rgba(210,225,255,0.48);
+  --dim: rgba(210,225,255,0.25);
+  --card-radius: 10px;
+  --row-radius: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  min-height: 100vh;
+  line-height: 1.4;
+}
+
+/* ── Header ── */
+.app-header {
+  position: relative;
+  padding: 18px 40px 16px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.app-header::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 90% 80% at 50% -5%, rgba(70,100,220,0.18) 0%, transparent 65%);
+  pointer-events: none;
+}
+.eyebrow {
+  font-size: 9.5px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 4px;
+}
+.main-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #eef2ff;
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+.subtitle {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.chip {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px;
+  padding: 3px 11px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.chip-total {
+  background: rgba(255,255,255,0.1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ── Board ── */
+.board-wrap {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 8px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* ── Tier Row ── */
+.tier-row {
+  display: flex;
+  border-radius: var(--row-radius);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+/* ── Tier Label ── */
+.tier-label {
+  width: 120px;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  text-align: center;
+  gap: 5px;
+}
+.tier-name {
+  font-size: 26px;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 14px rgba(0,0,0,0.55);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.tier-badge {
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(0,0,0,0.3);
+  border-radius: 100px;
+  padding: 2px 8px;
+  color: rgba(255,255,255,0.92);
+  border: 1px solid rgba(255,255,255,0.22);
+  white-space: nowrap;
+}
+.tier-dots {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 1px;
+}
+.tier-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: rgba(255,255,255,0.45);
+  display: block;
+}
+
+/* ── Dropzone ── */
+.dropzone {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 7px;
+  padding: 7px 10px 7px 6px;
+  min-height: 0;
+  transition: background 0.14s;
+}
+.dropzone.drag-over {
+  background: rgba(255,255,255,0.04);
+  outline: 1.5px dashed rgba(255,255,255,0.18);
+  outline-offset: -6px;
+}
+
+/* ── Movie Card ── */
+.movie-card {
+  width: 106px;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  border: 1px solid rgba(255,255,255,0.08);
+  transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.18s;
+  flex-shrink: 0;
+}
+.movie-card:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.7);
+  border-color: rgba(255,255,255,0.18);
+  z-index: 10;
+  position: relative;
+}
+.movie-card:active { cursor: grabbing; }
+.movie-card.dragging { opacity: 0.28; pointer-events: none; }
+body.drag-active .movie-card:not(.dragging) { transition: none; }
+
+/* ── Poster (card is all-poster now) ── */
+.poster {
+  width: 100%;
+  /* 106 × 134 ≈ 1:1.26 — compact poster proportion */
+  height: 134px;
+  position: relative;
+  overflow: hidden;
+}
+
+
+
+/* SVG art fills the entire poster */
+.poster-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.poster-art svg { display: block; }
+
+/* Info overlay pinned to bottom */
+.poster-info {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  z-index: 3;
+  padding: 20px 7px 7px;
+  background: linear-gradient(
+    transparent 0%,
+    rgba(0,0,0,0.72) 42%,
+    rgba(0,0,0,0.90) 100%
+  );
+}
+.poster-en {
+  font-size: 5.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cn-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.15;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.movie-meta {
+  font-size: 7px;
+  color: rgba(255,255,255,0.58);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+/* ── Pool (Unranked) ── */
+.pool-row {
+  display: flex;
+  border-radius: var(--row-radius);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px dashed rgba(255,255,255,0.12);
+}
+.pool-label {
+  width: 120px;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  text-align: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.02);
+  border-right: 1px solid var(--border);
+}
+.pool-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.pool-sub {
+  font-size: 9px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.pool-row .dropzone { min-height: 52px; }
+.pool-empty {
+  font-size: 11px;
+  color: var(--dim);
+  opacity: 0.55;
+  padding: 10px 0;
+  align-self: center;
+}
+
+/* ── Footer ── */
+.app-footer {
+  border-top: 1px solid var(--border);
+  padding: 20px 32px 28px;
+  text-align: center;
+  background: linear-gradient(0deg, rgba(0,0,0,0.15) 0%, transparent 100%);
+}
+.footer-label {
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 14px;
+}
+.footer-films {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0;
+}
+.footer-film {
+  font-size: 10px;
+  color: var(--dim);
+  padding: 0 10px;
+  border-right: 1px solid var(--border);
+  line-height: 1;
+}
+.footer-film:last-child { border-right: none; }
+.footer-film small {
+  display: block;
+  font-size: 8px;
+  color: rgba(255,255,255,0.18);
+  margin-top: 3px;
+}
+
+/* ── Reset button ── */
+.btn-reset {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 100px;
+  padding: 4px 16px;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--dim);
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn-reset:hover {
+  background: rgba(255,80,80,0.12);
+  border-color: rgba(255,80,80,0.45);
+  color: #ff8888;
+}
+.btn-reset.confirm {
+  background: rgba(255,80,80,0.18);
+  border-color: rgba(255,80,80,0.6);
+  color: #ffaaaa;
+}
+
+/* ── Toast ── */
+#status-toast {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  background: rgba(18,28,46,0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+  z-index: 99;
+}
+#status-toast.visible { opacity: 1; }
+
+/* ── Responsive ── */
+@media (max-width: 780px) {
+  .tier-label, .pool-label { width: 70px; min-width: 70px; }
+  .tier-name { font-size: 18px; }
+  .tier-badge { display: none; }
+  .main-title { font-size: 20px; }
+  .app-header { padding: 14px 14px 12px; }
+  .board-wrap { padding: 8px 8px 40px; gap: 5px; }
+  .movie-card { width: 86px; }
+  .poster { height: 108px; }
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <p class="eyebrow">Christopher Nolan Filmography · Ultimate Tier List (1998 – 2026)</p>
+  <h1 class="main-title">克里斯托弗·诺兰 生平电影「夯/拉」天梯榜</h1>
+  <div class="chips" id="chips"></div>
+</header>
+
+<div class="board-wrap">
+  <!-- Tier rows above -->
+  <div id="board"></div>
+  <!-- Pool at bottom: drag cards up to rank ↑ -->
+  <div id="pool" class="pool-row">
+    <div class="pool-label">
+      <div class="pool-name">待定</div>
+      <div class="pool-sub">拖至上方分级</div>
+    </div>
+    <div class="dropzone" data-tier="pool" id="pool-zone"></div>
+  </div>
+</div>
+
+<footer class="app-footer">
+  <div class="footer-label">Christopher Nolan Master Filmography Ranking</div>
+  <div id="footer-films" class="footer-films"></div>
+</footer>
+
+<div id="status-toast"></div>
+
+<script>
+// ─── Movie Data ────────────────────────────────────────────────────────────────
+const MOVIES = [
+  {
+    id: 'following',
+    cn: '追随', en: 'Following', year: 1998,
+    meta: '悬疑/黑色电影 · 处女作',
+    bg: 'linear-gradient(160deg,#070708 0%,#181820 100%)',
+    tc: '#c0c0cc',
+  },
+  {
+    id: 'memento',
+    cn: '记忆碎片', en: 'Memento', year: 2000,
+    meta: '悬疑/犯罪 · 故事结构经典神作',
+    bg: 'linear-gradient(160deg,#dbd8d2 0%,#c4c1bb 100%)',
+    tc: '#1a1814',
+  },
+  {
+    id: 'insomnia',
+    cn: '白夜追凶', en: 'Insomnia', year: 2002,
+    meta: '悬疑/剧情 · 极昼下的罪与救赎',
+    bg: 'linear-gradient(180deg,#0c1828 0%,#182538 55%,#243040 100%)',
+    tc: '#90aec8',
+  },
+  {
+    id: 'batman-begins',
+    cn: '侠影之谜', en: 'Batman Begins', year: 2005,
+    meta: '动作/剧情 · 黑暗骑士三部曲起点',
+    bg: 'linear-gradient(160deg,#020802 0%,#071407 100%)',
+    tc: '#e07820',
+  },
+  {
+    id: 'prestige',
+    cn: '致命魔术', en: 'The Prestige', year: 2006,
+    meta: '悬疑/奇幻 · 技巧与魔术之殊死较量',
+    bg: 'linear-gradient(160deg,#090220 0%,#160438 100%)',
+    tc: '#c09aff',
+  },
+  {
+    id: 'dark-knight',
+    cn: '黑暗骑士', en: 'The Dark Knight', year: 2008,
+    meta: '犯罪/动作 · 影史必看殿堂',
+    bg: 'linear-gradient(160deg,#020c02 0%,#051805 100%)',
+    tc: '#22e040',
+  },
+  {
+    id: 'inception',
+    cn: '盗梦空间', en: 'Inception', year: 2010,
+    meta: '科幻/悬疑 · 多重梦境颠覆现实',
+    bg: 'linear-gradient(160deg,#020810 0%,#040e22 100%)',
+    tc: '#d4a800',
+  },
+  {
+    id: 'dark-knight-rises',
+    cn: '黑暗骑士崛起', en: 'The Dark Knight Rises', year: 2012,
+    meta: '动作/史诗 · 传奇正邪宿命终章',
+    bg: 'linear-gradient(160deg,#040408 0%,#09091a 100%)',
+    tc: '#8890b8',
+  },
+  {
+    id: 'interstellar',
+    cn: '星际穿越', en: 'Interstellar', year: 2014,
+    meta: '科幻/剧情 · 爱与时空宇宙史诗',
+    bg: 'linear-gradient(160deg,#000008 0%,#04041c 100%)',
+    tc: '#60a8f0',
+  },
+  {
+    id: 'dunkirk',
+    cn: '敦刻尔克', en: 'Dunkirk', year: 2017,
+    meta: '战争/历史 · 影院沉浸音效巅峰',
+    bg: 'linear-gradient(160deg,#020d0e 0%,#051c1e 100%)',
+    tc: '#22cece',
+  },
+  {
+    id: 'tenet',
+    cn: '信条', en: 'Tenet', year: 2020,
+    meta: '科幻/动作 · 逆时间谍行动',
+    bg: 'linear-gradient(160deg,#120404 0%,#220808 100%)',
+    tc: '#ff5555',
+  },
+  {
+    id: 'oppenheimer',
+    cn: '奥本海默', en: 'Oppenheimer', year: 2023,
+    meta: '传记/历史 · 奥斯卡最佳影片',
+    bg: 'linear-gradient(160deg,#1c0800 0%,#3c1400 55%,#1c0500 100%)',
+    tc: '#e88008',
+  },
+  {
+    id: 'odyssey',
+    cn: '奥德赛', en: 'The Odyssey', year: 2026,
+    meta: '史诗/奇幻 · 超古代史诗神话重塑',
+    bg: 'linear-gradient(160deg,#021020 0%,#04203a 100%)',
+    tc: '#20cece',
+  },
+];
+
+// ─── Tier Definitions ──────────────────────────────────────────────────────────
+const TIERS = [
+  { id:'splus', label:'夯爆了', badge:'S+ 殿堂封神',  color:'linear-gradient(148deg,#ff3535 0%,#ff6b35 58%,#ff9500 100%)' },
+  { id:'s',     label:'夯',    badge:'S 级传世力作',  color:'linear-gradient(148deg,#e02535 0%,#be1828 100%)' },
+  { id:'a',     label:'顶级',  badge:'A 级影史经典',  color:'linear-gradient(148deg,#f07820 0%,#cc5e0a 100%)' },
+  { id:'b',     label:'人上人',badge:'B 级风格佳作',  color:'linear-gradient(148deg,#22c45c 0%,#16a044 100%)' },
+  { id:'c',     label:'NPC',   badge:'C 级见仁见智',  color:'linear-gradient(148deg,#6b7280 0%,#4b5563 100%)' },
+];
+
+// ─── Default Placements (matching the reference image) ────────────────────────
+// ─── Default Placements: all movies start in the pool ─────────────────────────────────
+const DEFAULT = {
+  splus: [],
+  s:     [],
+  a:     [],
+  b:     [],
+  c:     [],
+  pool:  ['following','memento','insomnia','batman-begins','prestige',
+          'dark-knight','inception','dark-knight-rises','interstellar',
+          'dunkirk','tenet','oppenheimer','odyssey'],
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'nolan-tier-v3';
+
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s && s.placements && typeof s.placements === 'object') {
+      // validate all known IDs exist somewhere
+      const allIds = MOVIES.map(m => m.id);
+      const placed = Object.values(s.placements).flat();
+      if (allIds.every(id => placed.includes(id) || true)) return s;
+    }
+  } catch (e) {}
+  return { placements: JSON.parse(JSON.stringify(DEFAULT)) };
+}
+
+let state = loadState();
+
+// Ensure all movies are present in state (in case of new movies added)
+function normalizeState() {
+  const allIds = new Set(MOVIES.map(m => m.id));
+  const placed = new Set(Object.values(state.placements).flat());
+  MOVIES.forEach(m => {
+    if (!placed.has(m.id)) {
+      if (!state.placements.pool) state.placements.pool = [];
+      state.placements.pool.push(m.id);
+    }
+  });
+}
+normalizeState();
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('status-toast');
+  el.textContent = msg;
+  el.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), 2200);
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  showToast('已保存 ✓');
+}
+
+// ─── Poster SVG Art ────────────────────────────────────────────────────────────
+function getPosterArt(id) {
+  switch (id) {
+
+    case 'oppenheimer': {
+      // Starburst + figure with hat
+      const pts = Array.from({length:16}, (_,i) => {
+        const a = (i/16)*Math.PI*2 - Math.PI/2;
+        return `<line x1="65" y1="50" x2="${(65+Math.cos(a)*50).toFixed(1)}" y2="${(50+Math.sin(a)*50).toFixed(1)}" stroke="#c85005" stroke-width="0.7" opacity="0.8"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        ${pts}
+        <circle cx="65" cy="50" r="24" fill="#c85005" opacity="0.22"/>
+        <circle cx="65" cy="50" r="14" fill="#e87010" opacity="0.3"/>
+        <circle cx="65" cy="50" r="6"  fill="#ff9500" opacity="0.55"/>
+        <!-- body -->
+        <rect x="58" y="56" width="14" height="22" rx="3" fill="#180800"/>
+        <!-- head -->
+        <circle cx="65" cy="52" r="6.5" fill="#180800"/>
+        <!-- hat brim -->
+        <rect x="52" y="45" width="26" height="2.5" rx="1.5" fill="#2c0c00"/>
+        <!-- hat crown -->
+        <rect x="58" y="36" width="14" height="9.5" rx="2" fill="#2c0c00"/>
+      </svg>`;
+    }
+
+    case 'dark-knight': {
+      const blds = [
+        [4,50,8],[14,38,6],[22,52,10],[34,32,7],[44,48,8],
+        [54,28,5],[61,44,9],[72,36,6],[80,52,8],[90,40,7],
+        [99,48,10],[111,42,6],[119,56,11],
+      ].map(([x,y,w]) => `<rect x="${x}" y="${y}" width="${w}" height="${100-y}" fill="#040e04"/>`).join('');
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        ${blds}
+        <text x="65" y="22" font-family="'Courier New',monospace" font-size="9.5" fill="#1edc38" opacity="0.8" text-anchor="middle" font-weight="bold">HA  HA  HA</text>
+        <text x="65" y="36" font-family="'Courier New',monospace" font-size="7" fill="#1edc38" opacity="0.55" text-anchor="middle">WHY SO SERIOUS?</text>
+        <!-- Joker grin -->
+        <path d="M44,72 Q65,84 86,72" stroke="#1edc38" stroke-width="1.4" fill="none" opacity="0.65"/>
+        <line x1="44" y1="72" x2="40" y2="68" stroke="#1edc38" stroke-width="1" opacity="0.55"/>
+        <line x1="86" y1="72" x2="90" y2="68" stroke="#1edc38" stroke-width="1" opacity="0.55"/>
+      </svg>`;
+    }
+
+    case 'memento': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- polaroid frame -->
+        <rect x="28" y="6" width="74" height="78" rx="3" fill="#eeebe6" stroke="#c8c4bc" stroke-width="0.8"/>
+        <rect x="33" y="11" width="64" height="60" rx="2" fill="#dedad4"/>
+        <!-- record disc -->
+        <circle cx="65" cy="41" r="24" fill="#222018"/>
+        <circle cx="65" cy="41" r="17" fill="#2e2c22"/>
+        <circle cx="65" cy="41" r="10" fill="#222018"/>
+        <circle cx="65" cy="41" r="4"  fill="#c8c4bc"/>
+        <!-- groove lines -->
+        <circle cx="65" cy="41" r="21" fill="none" stroke="#3a3830" stroke-width="0.6" opacity="0.7"/>
+        <circle cx="65" cy="41" r="14" fill="none" stroke="#3a3830" stroke-width="0.5" opacity="0.6"/>
+        <!-- caption -->
+        <text x="65" y="78" font-family="'Courier New',monospace" font-size="5.5" fill="#1a1814" text-anchor="middle" font-weight="bold">DON'T BELIEVE HIS LIES</text>
+        <text x="65" y="86" font-family="'Courier New',monospace" font-size="4.5" fill="#3a3830" text-anchor="middle">FIND HIM AND FILL HIM</text>
+      </svg>`;
+    }
+
+    case 'insomnia': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- ground -->
+        <rect x="0" y="62" width="130" height="38" fill="#0a1220"/>
+        <!-- horizon glow -->
+        <ellipse cx="65" cy="62" rx="50" ry="8" fill="#203048" opacity="0.6"/>
+        <!-- midnight sun glow -->
+        <circle cx="65" cy="60" r="18" fill="#ff6030" opacity="0.18"/>
+        <circle cx="65" cy="60" r="10" fill="#ff7040" opacity="0.35"/>
+        <circle cx="65" cy="60" r="6"  fill="#ff9060" opacity="0.8"/>
+        <!-- tree silhouettes -->
+        <polygon points="12,100 20,68 28,100" fill="#060e1c"/>
+        <polygon points="22,100 32,58 42,100" fill="#060e1c"/>
+        <polygon points="38,100 50,55 62,100" fill="#060e1c"/>
+        <polygon points="72,100 84,58 96,100" fill="#060e1c"/>
+        <polygon points="88,100 100,65 112,100" fill="#060e1c"/>
+        <polygon points="103,100 113,70 123,100" fill="#060e1c"/>
+        <!-- water reflections -->
+        <line x1="52" y1="66" x2="78" y2="66" stroke="#ff7040" stroke-width="0.8" opacity="0.35"/>
+        <line x1="55" y1="69" x2="75" y2="69" stroke="#ff7040" stroke-width="0.5" opacity="0.22"/>
+      </svg>`;
+    }
+
+    case 'batman-begins': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Branch lines -->
+        <line x1="0"   y1="100" x2="32"  y2="52"  stroke="#040c04" stroke-width="9"/>
+        <line x1="32"  y1="52"  x2="18"  y2="20"  stroke="#040c04" stroke-width="4.5"/>
+        <line x1="32"  y1="52"  x2="52"  y2="28"  stroke="#040c04" stroke-width="3.5"/>
+        <line x1="32"  y1="52"  x2="14"  y2="40"  stroke="#040c04" stroke-width="2.5"/>
+        <line x1="130" y1="100" x2="98"  y2="52"  stroke="#040c04" stroke-width="9"/>
+        <line x1="98"  y1="52"  x2="112" y2="20"  stroke="#040c04" stroke-width="4.5"/>
+        <line x1="98"  y1="52"  x2="78"  y2="28"  stroke="#040c04" stroke-width="3.5"/>
+        <line x1="98"  y1="52"  x2="116" y2="40"  stroke="#040c04" stroke-width="2.5"/>
+        <!-- Bat silhouette center -->
+        <path d="M65,28 C65,28 50,18 40,26 C30,34 36,46 40,48 C32,50 24,46 20,52 C30,54 38,50 44,53 C47,58 55,61 65,59 C75,61 83,58 86,53 C92,50 100,54 110,52 C106,46 98,50 90,48 C94,46 100,34 90,26 C80,18 65,28 65,28Z" fill="#0d1e0d" opacity="0.85"/>
+        <!-- Glowing eyes -->
+        <ellipse cx="55" cy="42" rx="3.5" ry="2.5" fill="#e07820" opacity="0.9"/>
+        <ellipse cx="75" cy="42" rx="3.5" ry="2.5" fill="#e07820" opacity="0.9"/>
+        <!-- Small bats -->
+        <path d="M24,22 C24,22 19,18 16,21 C13,24 15,28 17,29 C14,30 11,28 8,31 C13,31 16,29 18,31 C19,33 22,34 24,33 C26,34 29,33 30,31 C32,29 35,31 40,31 C38,28 35,30 32,29 C33,28 35,24 32,21 C29,18 24,22 24,22Z" fill="#0a1a0a" opacity="0.7"/>
+        <path d="M106,18 C106,18 101,14 98,17 C95,20 97,24 99,25 C96,26 93,24 90,27 C95,27 98,25 100,27 C101,29 104,30 106,29 C108,30 111,29 112,27 C114,25 117,27 122,27 C120,24 117,26 114,25 C115,24 117,20 114,17 C111,14 106,18 106,18Z" fill="#0a1a0a" opacity="0.6"/>
+      </svg>`;
+    }
+
+    case 'prestige': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Stars -->
+        <circle cx="14"  cy="12" r="0.8" fill="#c0a0ff" opacity="0.6"/>
+        <circle cx="28"  cy="6"  r="0.6" fill="#c0a0ff" opacity="0.5"/>
+        <circle cx="96"  cy="10" r="0.8" fill="#c0a0ff" opacity="0.6"/>
+        <circle cx="114" cy="20" r="0.6" fill="#c0a0ff" opacity="0.5"/>
+        <circle cx="18"  cy="32" r="0.5" fill="#c0a0ff" opacity="0.4"/>
+        <circle cx="112" cy="38" r="0.5" fill="#c0a0ff" opacity="0.4"/>
+        <circle cx="42"  cy="8"  r="0.5" fill="#c0a0ff" opacity="0.4"/>
+        <!-- Diamond outline above hat -->
+        <polygon points="65,5 83,24 65,43 47,24" fill="none" stroke="#c0a0ff" stroke-width="1.2" opacity="0.75"/>
+        <polygon points="65,11 77,24 65,37 53,24" fill="#8050c0" opacity="0.18"/>
+        <!-- Light ray from diamond -->
+        <path d="M55,43 L47,22 L83,22 L75,43" fill="#c0a0ff" opacity="0.06"/>
+        <!-- Top hat crown -->
+        <rect x="46" y="46" width="38" height="30" rx="4" fill="#1c0c3a"/>
+        <!-- Hat band -->
+        <rect x="46" y="69" width="38" height="4" fill="#6020c0" opacity="0.65"/>
+        <!-- Hat brim -->
+        <ellipse cx="65" cy="76" rx="28" ry="5" fill="#26124a"/>
+        <!-- Shine on hat -->
+        <rect x="50" y="50" width="14" height="1.5" rx="1" fill="#c0a0ff" opacity="0.12"/>
+      </svg>`;
+    }
+
+    case 'dark-knight-rises': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Stars -->
+        <circle cx="12"  cy="12" r="0.6" fill="white" opacity="0.5"/>
+        <circle cx="28"  cy="6"  r="0.5" fill="white" opacity="0.4"/>
+        <circle cx="48"  cy="18" r="0.5" fill="white" opacity="0.4"/>
+        <circle cx="88"  cy="10" r="0.6" fill="white" opacity="0.5"/>
+        <circle cx="108" cy="18" r="0.5" fill="white" opacity="0.4"/>
+        <circle cx="120" cy="8"  r="0.5" fill="white" opacity="0.35"/>
+        <circle cx="72"  cy="5"  r="0.4" fill="white" opacity="0.4"/>
+        <!-- Mountain range back -->
+        <polygon points="0,100 20,58 38,72 55,38 72,60 90,42 108,55 130,65 130,100" fill="#0c0c22" opacity="0.85"/>
+        <!-- Mountain range front -->
+        <polygon points="0,100 15,68 32,80 50,48 65,42 80,52 100,58 118,68 130,78 130,100" fill="#0a0a1c"/>
+        <!-- Bat symbol silhouette (broken) -->
+        <path d="M65,14 C65,14 52,6 44,12 C36,18 40,28 44,30 C37,31 30,28 26,32 C35,33 42,30 47,32 C49,36 56,39 65,38 C74,39 81,36 83,32 C88,30 95,33 104,32 C100,28 93,31 86,30 C90,28 94,18 86,12 C78,6 65,14 65,14Z" fill="#16162e" opacity="0.8"/>
+        <!-- Crack through bat -->
+        <line x1="60" y1="16" x2="70" y2="36" stroke="#20203c" stroke-width="1.2" opacity="0.9"/>
+        <!-- Ground mist -->
+        <ellipse cx="40" cy="90" rx="35" ry="5" fill="#14143a" opacity="0.5"/>
+        <ellipse cx="95" cy="92" rx="28" ry="4" fill="#14143a" opacity="0.4"/>
+      </svg>`;
+    }
+
+    case 'inception': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Outer glow -->
+        <circle cx="65" cy="50" r="45" fill="#c89000" opacity="0.08"/>
+        <!-- Nested diamonds (dream layers) -->
+        <polygon points="65,8  103,50 65,92 27,50"  fill="none" stroke="#d4a800" stroke-width="0.9" opacity="0.65"/>
+        <polygon points="65,18 95,50  65,82 35,50"  fill="none" stroke="#d4a800" stroke-width="1"   opacity="0.6"/>
+        <polygon points="65,27 88,50  65,73 42,50"  fill="none" stroke="#c8a200" stroke-width="1.1" opacity="0.72"/>
+        <polygon points="65,36 80,50  65,64 50,50"  fill="none" stroke="#d4a800" stroke-width="1"   opacity="0.8"/>
+        <!-- Cross guides -->
+        <line x1="65" y1="8"  x2="65" y2="92" stroke="#d4a800" stroke-width="0.35" opacity="0.28"/>
+        <line x1="17" y1="50" x2="113" y2="50" stroke="#d4a800" stroke-width="0.35" opacity="0.28"/>
+        <!-- Center totem -->
+        <polygon points="65,43 70,50 65,57 60,50" fill="#d4a800" opacity="0.9"/>
+        <polygon points="65,45 68,50 65,55 62,50" fill="#ffe060" opacity="0.5"/>
+      </svg>`;
+    }
+
+    case 'interstellar': {
+      const stars = Array.from({length:28}, (_,i) => {
+        const x = ((i*47+13) % 126) + 2;
+        const y = ((i*31+7)  % 96)  + 2;
+        const r = 0.35 + (i%3)*0.28;
+        const op = 0.28 + (i%4)*0.14;
+        return `<circle cx="${x}" cy="${y}" r="${r}" fill="white" opacity="${op.toFixed(2)}"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        ${stars}
+        <!-- Accretion disk outer glow -->
+        <ellipse cx="65" cy="52" rx="36" ry="9"  fill="none" stroke="#60a8f0" stroke-width="5" opacity="0.18"/>
+        <ellipse cx="65" cy="52" rx="30" ry="7.5" fill="none" stroke="#80b8ff" stroke-width="3" opacity="0.25"/>
+        <!-- Black hole -->
+        <circle cx="65" cy="46" r="18" fill="#00000c"/>
+        <!-- Bright accretion ring -->
+        <ellipse cx="65" cy="52" rx="24" ry="6"  fill="none" stroke="#60a8f0" stroke-width="4" opacity="0.72"/>
+        <ellipse cx="65" cy="52" rx="20" ry="5"  fill="none" stroke="#a0d0ff" stroke-width="2" opacity="0.5"/>
+        <!-- Gravitational lensing arc -->
+        <path d="M42,30 Q65,22 88,30" stroke="#80b0e0" stroke-width="1.5" fill="none" opacity="0.5"/>
+        <!-- Lens ring -->
+        <circle cx="65" cy="46" r="22" fill="none" stroke="#4080c0" stroke-width="7" opacity="0.13"/>
+      </svg>`;
+    }
+
+    case 'dunkirk': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Sky -->
+        <rect x="0" y="0"  width="130" height="42" fill="#021416" opacity="0.4"/>
+        <!-- Sea -->
+        <rect x="0" y="42" width="130" height="30" fill="#031e22"/>
+        <!-- Beach -->
+        <rect x="0" y="72" width="130" height="28" fill="#041e14"/>
+        <!-- Zone dividers -->
+        <line x1="0" y1="42" x2="130" y2="42" stroke="#22cece" stroke-width="0.5" opacity="0.45"/>
+        <line x1="0" y1="72" x2="130" y2="72" stroke="#22cece" stroke-width="0.5" opacity="0.35"/>
+        <!-- Zone labels -->
+        <text x="6" y="12" font-family="'Courier New',monospace" font-size="5" fill="#22cece" opacity="0.55">THE AIR</text>
+        <text x="6" y="54" font-family="'Courier New',monospace" font-size="5" fill="#22cece" opacity="0.5">THE SEA</text>
+        <text x="6" y="90" font-family="'Courier New',monospace" font-size="5" fill="#22cece" opacity="0.45">THE MOLE</text>
+        <!-- Spitfire plane -->
+        <path d="M65,20 L74,24 L65,23 L56,24 Z" fill="#22cece" opacity="0.85"/>
+        <rect x="62" y="19" width="6" height="10" rx="1" fill="#22cece" opacity="0.75"/>
+        <path d="M65,27 L70,31 L65,30 L60,31 Z" fill="#22cece" opacity="0.5"/>
+        <!-- Ship hull on sea -->
+        <path d="M32,58 L42,52 L88,52 L98,58 Z" fill="#145050" opacity="0.9"/>
+        <rect x="56" y="44" width="4" height="9" fill="#145050" opacity="0.7"/>
+        <!-- Soldiers on beach -->
+        <rect x="18"  y="80" width="2" height="9" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="26"  y="78" width="2" height="11" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="34"  y="81" width="2" height="8" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="44"  y="79" width="2" height="10" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="58"  y="80" width="2" height="9" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="74"  y="78" width="2" height="11" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="86"  y="81" width="2" height="8" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="98"  y="79" width="2" height="10" rx="1" fill="#0c2010" opacity="0.9"/>
+        <rect x="112" y="80" width="2" height="9" rx="1" fill="#0c2010" opacity="0.9"/>
+      </svg>`;
+    }
+
+    case 'tenet': {
+      const ticks = Array.from({length:12}, (_,i) => {
+        const a = (i/12)*Math.PI*2 - Math.PI/2;
+        const r1 = 11, r2 = i%3===0 ? 16 : 14;
+        return `<line x1="${(65+Math.cos(a)*r1).toFixed(1)}" y1="${(50+Math.sin(a)*r1).toFixed(1)}" x2="${(65+Math.cos(a)*r2).toFixed(1)}" y2="${(50+Math.sin(a)*r2).toFixed(1)}" stroke="#ff4444" stroke-width="${i%3===0?1.5:0.8}" opacity="${i%3===0?0.9:0.5}"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Outer glow -->
+        <circle cx="65" cy="50" r="42" fill="#800000" opacity="0.14"/>
+        <!-- Forward arc (outer) -->
+        <path d="M65,16 A34,34 0 1,1 31,50" stroke="#ff4444" stroke-width="1.6" fill="none" opacity="0.72"/>
+        <polygon points="31,50 22,43 36,42" fill="#ff4444" opacity="0.72"/>
+        <!-- Reverse arc (inner, dashed) -->
+        <path d="M65,24 A26,26 0 1,0 39,50" stroke="#ffaaaa" stroke-width="1.2" fill="none" opacity="0.6" stroke-dasharray="4,3"/>
+        <polygon points="39,50 30,56 42,58" fill="#ffaaaa" opacity="0.6"/>
+        <!-- Clock ticks -->
+        ${ticks}
+        <!-- Center target -->
+        <circle cx="65" cy="50" r="5" fill="#ff3333" opacity="0.85"/>
+        <circle cx="65" cy="50" r="2" fill="#ff8888"/>
+        <!-- Scan line -->
+        <line x1="65" y1="50" x2="65" y2="18" stroke="#ff3333" stroke-width="0.8" opacity="0.5"/>
+      </svg>`;
+    }
+
+    case 'following': {
+      const holes = [6,20,34,48,62,76,90].map(y =>
+        `<rect x="3" y="${y}" width="6" height="10" rx="2" fill="#1c1c24"/>`
+      ).join('') + [6,20,34,48,62,76,90].map(y =>
+        `<rect x="121" y="${y}" width="6" height="10" rx="2" fill="#1c1c24"/>`
+      ).join('');
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Film strip sides -->
+        <rect x="0"   y="0" width="12" height="100" fill="#111118"/>
+        <rect x="118" y="0" width="12" height="100" fill="#111118"/>
+        ${holes}
+        <!-- Doorway -->
+        <rect x="42" y="12" width="46" height="72" rx="2" fill="#181820"/>
+        <rect x="47" y="17" width="36" height="62" rx="1" fill="#242430"/>
+        <!-- Light from within -->
+        <rect x="50" y="20" width="30" height="56" rx="1" fill="#c8c0a0" opacity="0.1"/>
+        <!-- Figure silhouette -->
+        <ellipse cx="65" cy="37" rx="5.5" ry="6" fill="#181820"/>
+        <rect x="61" y="42" width="8" height="18" rx="2" fill="#181820"/>
+        <line x1="62" y1="48" x2="55" y2="60" stroke="#181820" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="68" y1="48" x2="75" y2="60" stroke="#181820" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="63" y1="60" x2="61" y2="72" stroke="#181820" stroke-width="3" stroke-linecap="round"/>
+        <line x1="67" y1="60" x2="69" y2="72" stroke="#181820" stroke-width="3" stroke-linecap="round"/>
+        <!-- Frame edge light -->
+        <rect x="47" y="17" width="1" height="62" fill="#c8c0a0" opacity="0.06"/>
+        <text x="65" y="94" font-family="'Courier New',monospace" font-size="4.8" fill="#484850" text-anchor="middle">EVERYBODY HAS A BOX</text>
+      </svg>`;
+    }
+
+    case 'odyssey': {
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <!-- Stars -->
+        <circle cx="18"  cy="10" r="0.7" fill="white" opacity="0.55"/>
+        <circle cx="38"  cy="6"  r="0.5" fill="white" opacity="0.48"/>
+        <circle cx="58"  cy="14" r="0.6" fill="white" opacity="0.52"/>
+        <circle cx="80"  cy="8"  r="0.5" fill="white" opacity="0.48"/>
+        <circle cx="100" cy="12" r="0.7" fill="white" opacity="0.55"/>
+        <circle cx="116" cy="5"  r="0.5" fill="white" opacity="0.42"/>
+        <circle cx="30"  cy="24" r="0.4" fill="white" opacity="0.38"/>
+        <circle cx="92"  cy="28" r="0.4" fill="white" opacity="0.38"/>
+        <!-- Moon crescent -->
+        <circle cx="96" cy="22" r="9" fill="#b8c8c0" opacity="0.25"/>
+        <circle cx="99" cy="22" r="9" fill="#04203a"/>
+        <!-- Sea -->
+        <rect x="0" y="58" width="130" height="42" fill="#032030"/>
+        <!-- Horizon glow -->
+        <rect x="0" y="56" width="130" height="4" fill="#20b0b8" opacity="0.18"/>
+        <!-- Wave lines -->
+        <path d="M0,65 Q20,62 40,65 Q60,68 80,65 Q100,62 130,65" stroke="#20b0c0" stroke-width="0.6" fill="none" opacity="0.42"/>
+        <path d="M0,72 Q25,70 50,72 Q75,75 100,72 Q115,70 130,72" stroke="#20b0c0" stroke-width="0.5" fill="none" opacity="0.3"/>
+        <path d="M0,78 Q32,76 64,78 Q96,80 130,78" stroke="#20b0c0" stroke-width="0.4" fill="none" opacity="0.22"/>
+        <!-- Ship hull -->
+        <path d="M38,58 L90,58 L96,64 L32,64 Z" fill="#042028"/>
+        <!-- Mast -->
+        <rect x="62" y="44" width="2.5" height="14" fill="#042028"/>
+        <!-- Sail -->
+        <path d="M63.25,44 L80,52 L63.25,58 Z" fill="#0a2838" opacity="0.85"/>
+        <!-- Yardarm -->
+        <line x1="54" y1="50" x2="76" y2="50" stroke="#042028" stroke-width="1.2"/>
+      </svg>`;
+    }
+
+    default:
+      return `<svg viewBox="0 0 130 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+        <text x="65" y="55" font-size="28" text-anchor="middle" fill="rgba(255,255,255,0.2)">?</text>
+      </svg>`;
+  }
+}
+
+// ─── Build Movie Card ──────────────────────────────────────────────────────────
+function getMovie(id) { return MOVIES.find(m => m.id === id); }
+
+function buildCard(id) {
+  const m = getMovie(id);
+  if (!m) return null;
+  const div = document.createElement('div');
+  div.className = 'movie-card';
+  div.draggable = true;
+  div.dataset.id = id;
+  // Genre only — strip everything after first ·
+  const genre = m.meta.split(' · ')[0];
+  div.innerHTML = `
+    <div class="poster" style="background:${m.bg};">
+      <div class="poster-art">${getPosterArt(id)}</div>
+      <div class="poster-info">
+        <div class="poster-en" style="color:${m.tc || 'rgba(255,255,255,0.75)'}">${m.en.toUpperCase()}</div>
+        <div class="cn-title">${m.cn}</div>
+        <div class="movie-meta">${m.year} · ${genre}</div>
+      </div>
+    </div>`;
+  return div;
+}
+
+// ─── Build Tier Row ────────────────────────────────────────────────────────────
+function buildTierRow(tier) {
+  const ids = state.placements[tier.id] || [];
+  const row = document.createElement('div');
+  row.className = 'tier-row';
+  row.dataset.tierId = tier.id;
+
+  const dots = ids.map(() => '<span class="tier-dot"></span>').join('');
+
+  row.innerHTML = `
+    <div class="tier-label" style="background:${tier.color};">
+      <div class="tier-name">${tier.label}</div>
+      <div class="tier-badge">${tier.badge}</div>
+      <div class="tier-dots">${dots}</div>
+    </div>
+    <div class="dropzone" data-tier="${tier.id}"></div>`;
+
+  const zone = row.querySelector('.dropzone');
+  ids.forEach(id => {
+    const card = buildCard(id);
+    if (card) zone.appendChild(card);
+  });
+  wireZone(zone);
+  return row;
+}
+
+// ─── Build Pool ────────────────────────────────────────────────────────────────
+function rebuildPool() {
+  const ids = state.placements.pool || [];
+  const zone = document.getElementById('pool-zone');
+  zone.innerHTML = '';
+  if (ids.length === 0) {
+    const msg = document.createElement('p');
+    msg.className = 'pool-empty';
+    msg.textContent = '所有影片已完成评级！可拖回此处重新分组';
+    zone.appendChild(msg);
+  } else {
+    ids.forEach(id => {
+      const card = buildCard(id);
+      if (card) zone.appendChild(card);
+    });
+  }
+  // pool is always visible — no show/hide needed
+}
+
+// ─── Summary Chips ─────────────────────────────────────────────────────────────
+function renderChips() {
+  const el = document.getElementById('chips');
+  el.innerHTML = '';
+  TIERS.forEach(t => {
+    const n = (state.placements[t.id] || []).length;
+    const span = document.createElement('span');
+    span.className = 'chip';
+    span.textContent = `${t.label}: ${n}部`;
+    el.appendChild(span);
+  });
+  const tot = document.createElement('span');
+  tot.className = 'chip chip-total';
+  tot.textContent = `全13部长片`;
+  el.appendChild(tot);
+  // Reset button lives inside the chips row
+  const btn = document.createElement('button');
+  btn.className = 'btn-reset';
+  btn.id = 'btn-reset';
+  btn.textContent = '↺ 重置';
+  el.appendChild(btn);
+  wireResetBtn(btn);
+}
+
+// ─── Footer ───────────────────────────────────────────────────────────────────
+function renderFooter() {
+  const el = document.getElementById('footer-films');
+  el.innerHTML = '';
+  [...MOVIES].sort((a,b) => a.year - b.year).forEach(m => {
+    const span = document.createElement('span');
+    span.className = 'footer-film';
+    span.innerHTML = `${m.cn}<small>${m.year}</small>`;
+    el.appendChild(span);
+  });
+}
+
+// ─── Full Render ──────────────────────────────────────────────────────────────
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  TIERS.forEach(t => board.appendChild(buildTierRow(t)));
+  rebuildPool();
+  renderChips();
+  renderFooter();
+}
+
+// ─── Drag & Drop ──────────────────────────────────────────────────────────────
+let draggingId  = null;
+let dropDone    = false;
+let autoScrollRaf = null;
+
+function wireZone(zone) {
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    zone.classList.add('drag-over');
+    const drag = document.querySelector('.movie-card.dragging');
+    if (!drag) return;
+    const after = getDropAfter(zone, e.clientY);
+    if (!after) zone.appendChild(drag);
+    else zone.insertBefore(drag, after);
+    tickAutoScroll(e.clientY);
+  });
+  zone.addEventListener('dragleave', e => {
+    if (!zone.contains(e.relatedTarget)) zone.classList.remove('drag-over');
+  });
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    stopAutoScroll();
+    if (!draggingId) return;
+    commitDrop(zone.dataset.tier, zone);
+  });
+}
+
+// Wire pool zone once (it persists across renders)
+wireZone(document.getElementById('pool-zone'));
+
+function getDropAfter(zone, clientY) {
+  const cards = [...zone.querySelectorAll('.movie-card:not(.dragging)')];
+  return cards.reduce((best, card) => {
+    const rect = card.getBoundingClientRect();
+    const offset = clientY - (rect.top + rect.height / 2);
+    if (offset < 0 && offset > best.offset) return { offset, el: card };
+    return best;
+  }, { offset: -Infinity }).el;
+}
+
+function commitDrop(tierId, zone) {
+  // Remove from every tier
+  for (const key of Object.keys(state.placements)) {
+    state.placements[key] = (state.placements[key] || []).filter(id => id !== draggingId);
+  }
+  // Read committed order from target zone DOM
+  if (!state.placements[tierId]) state.placements[tierId] = [];
+  state.placements[tierId] = [...zone.querySelectorAll('.movie-card')].map(c => c.dataset.id);
+
+  dropDone = true;
+  saveState();
+  render();
+}
+
+document.addEventListener('dragstart', e => {
+  const card = e.target.closest('.movie-card');
+  if (!card) return;
+  draggingId = card.dataset.id;
+  dropDone   = false;
+  // slight delay so browser captures card image before dimming
+  requestAnimationFrame(() => card.classList.add('dragging'));
+  document.body.classList.add('drag-active');
+  e.dataTransfer.effectAllowed = 'move';
+});
+
+document.addEventListener('dragend', () => {
+  document.querySelectorAll('.movie-card.dragging').forEach(c => c.classList.remove('dragging'));
+  document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+  document.body.classList.remove('drag-active');
+  stopAutoScroll();
+  // Revert visual state if drop didn't commit
+  if (!dropDone) render();
+  draggingId = null;
+  dropDone   = false;
+});
+
+// ─── Auto-scroll ──────────────────────────────────────────────────────────────
+function tickAutoScroll(clientY) {
+  const edge = 80, max = 18;
+  const topDist = clientY;
+  const botDist = window.innerHeight - clientY;
+  let speed = 0;
+  if (topDist < edge) speed = -((edge - topDist) / edge) * max;
+  if (botDist < edge) speed =  ((edge - botDist) / edge) * max;
+  if (speed === 0) { stopAutoScroll(); return; }
+  if (autoScrollRaf) return;
+  const tick = () => {
+    window.scrollBy({ top: speed, behavior: 'instant' });
+    autoScrollRaf = requestAnimationFrame(tick);
+  };
+  autoScrollRaf = requestAnimationFrame(tick);
+}
+function stopAutoScroll() {
+  if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+}
+
+// ─── Reset ─────────────────────────────────────────────────────────────────────────────────────────
+let resetTimer = null;
+
+function wireResetBtn(btn) {
+  btn.addEventListener('click', function () {
+    if (this.classList.contains('confirm')) {
+      clearTimeout(resetTimer);
+      this.classList.remove('confirm');
+      this.textContent = '↺ 重置';
+      state = { placements: JSON.parse(JSON.stringify(DEFAULT)) };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      showToast('已重置，全部影片回到待定区');
+    } else {
+      this.classList.add('confirm');
+      this.textContent = '再次确认';
+      resetTimer = setTimeout(() => {
+        this.classList.remove('confirm');
+        this.textContent = '↺ 重置';
+      }, 3000);
+    }
+  });
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
