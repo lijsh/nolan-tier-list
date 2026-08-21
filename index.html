@@ -347,6 +347,17 @@ body.drag-active .movie-card:not(.dragging) { transition: none; }
   color: #ffaaaa;
 }
 
+/* ── Export button ── */
+.btn-export:hover {
+  background: rgba(90,140,255,0.12);
+  border-color: rgba(90,140,255,0.45);
+  color: #9ec1ff;
+}
+.btn-export.busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 /* ── Toast ── */
 #status-toast {
   position: fixed;
@@ -388,7 +399,7 @@ body.drag-active .movie-card:not(.dragging) { transition: none; }
   .main-title { font-size: 17px; line-height: 1.25; }
   .chips { gap: 5px; }
   .chip { font-size: 10px; padding: 2px 9px; }
-  .btn-reset { font-size: 10px; padding: 2px 9px; }
+  .btn-reset, .btn-export { font-size: 10px; padding: 2px 9px; }
   .board-wrap { padding: 5px 6px 24px; gap: 4px; }
   .tier-label, .pool-label { width: 50px; min-width: 50px; padding: 8px 4px; }
   .tier-name { font-size: 15px; }
@@ -1017,6 +1028,12 @@ function renderChips() {
   btn.textContent = '↺ 重置';
   el.appendChild(btn);
   wireResetBtn(btn);
+  const exp = document.createElement('button');
+  exp.className = 'btn-reset btn-export';
+  exp.id = 'btn-export';
+  exp.textContent = '⬇ 导出图片';
+  el.appendChild(exp);
+  wireExportBtn(exp);
 }
 
 // ─── Footer ───────────────────────────────────────────────────────────────────
@@ -1271,6 +1288,316 @@ function wireResetBtn(btn) {
         this.classList.remove('confirm');
         this.textContent = '↺ 重置';
       }, 3000);
+    }
+  });
+}
+
+// ─── Export as Image (pure canvas, no dependencies) ───────────────────────────
+const EXPORT = (() => {
+  const W = 900, MX = 45, CW = W - MX * 2;
+  const LABEL_W = 120, CARD_W = 106, CARD_H = 134, GAP = 7;
+  const CAP = Math.floor((CW - LABEL_W - 16 + GAP) / (CARD_W + GAP));
+
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function setLS(ctx, v) { try { ctx.letterSpacing = v; } catch (e) {} }
+
+  function gradFill(ctx, css, x, y, w, h) {
+    const m = /linear-gradient\(([\d.]+)deg,(.+)\)/.exec(css || '');
+    if (!m) { ctx.fillStyle = '#20293c'; ctx.fillRect(x, y, w, h); return; }
+    const th = parseFloat(m[1]) * Math.PI / 180;
+    const L = Math.abs(w * Math.sin(th)) + Math.abs(h * Math.cos(th));
+    const dx = Math.sin(th), dy = -Math.cos(th);
+    const cx = x + w / 2, cy = y + h / 2;
+    const g = ctx.createLinearGradient(cx - dx * L / 2, cy - dy * L / 2, cx + dx * L / 2, cy + dy * L / 2);
+    m[2].split(/,(?![^(]*\))/).forEach(p => {
+      const s = p.trim().match(/(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))\s+([\d.]+)%/);
+      if (s) g.addColorStop(Math.max(0, Math.min(1, parseFloat(s[2]) / 100)), s[1]);
+    });
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  function txt(ctx, str, x, y, font, color, align, maxW) {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align || 'left';
+    if (maxW && ctx.measureText(str).width > maxW) {
+      while (str.length > 1 && ctx.measureText(str + '…').width > maxW) str = str.slice(0, -1);
+      str += '…';
+    }
+    ctx.fillText(str, x, y);
+  }
+
+  function loadArt(id) {
+    return new Promise(res => {
+      const svg = getPosterArt(id).replace('<svg ', '<svg width="130" height="100" ');
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => res(null);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
+  function drawCard(ctx, m, img, x, y) {
+    rr(ctx, x, y, CARD_W, CARD_H, 10);
+    ctx.save();
+    ctx.clip();
+    gradFill(ctx, m.bg, x, y, CARD_W, CARD_H);
+    if (img) {
+      const sc = Math.max(CARD_W / 130, CARD_H / 100);
+      const dw = 130 * sc, dh = 100 * sc;
+      ctx.drawImage(img, x + (CARD_W - dw) / 2, y + (CARD_H - dh) / 2, dw, dh);
+    }
+    const og = ctx.createLinearGradient(0, y + CARD_H - 66, 0, y + CARD_H);
+    og.addColorStop(0, 'rgba(0,0,0,0)');
+    og.addColorStop(0.42, 'rgba(0,0,0,0.72)');
+    og.addColorStop(1, 'rgba(0,0,0,0.92)');
+    ctx.fillStyle = og;
+    ctx.fillRect(x, y + CARD_H - 66, CARD_W, 66);
+    const genre = m.meta.split(' · ')[0];
+    setLS(ctx, '1.1px');
+    txt(ctx, m.en.toUpperCase(), x + 7, y + CARD_H - 37,
+        '800 7.5px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif',
+        m.tc || 'rgba(255,255,255,0.75)', 'left', CARD_W - 14);
+    setLS(ctx, '0px');
+    txt(ctx, m.cn, x + 7, y + CARD_H - 22,
+        '700 13px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif', '#fff', 'left', CARD_W - 14);
+    txt(ctx, `${m.year} · ${genre}`, x + 7, y + CARD_H - 8,
+        '400 8.5px -apple-system,"PingFang SC",sans-serif', 'rgba(255,255,255,0.58)', 'left', CARD_W - 14);
+    ctx.restore();
+    rr(ctx, x, y, CARD_W, CARD_H, 10);
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  function drawLabel(ctx, tier, ids, x, y, h) {
+    gradFill(ctx, tier.color, x, y, LABEL_W, h);
+    const cx = x + LABEL_W / 2, cy = y + h / 2;
+    const hasDots = ids.length > 0;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 2;
+    txt(ctx, tier.label, cx, cy + (hasDots ? -12 : -4),
+        '900 27px -apple-system,"PingFang SC",sans-serif', '#fff', 'center');
+    ctx.restore();
+    const bf = '600 8.5px -apple-system,sans-serif';
+    ctx.font = bf;
+    const bw = ctx.measureText(tier.badge).width + 18;
+    rr(ctx, cx - bw / 2, cy + (hasDots ? -1 : 8), bw, 16, 8);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    txt(ctx, tier.badge, cx, cy + (hasDots ? 11 : 20), bf, 'rgba(255,255,255,0.92)', 'center');
+    if (hasDots) {
+      const per = 11;
+      ids.forEach((_, i) => {
+        const row = Math.floor(i / per), col = i % per;
+        const cnt = Math.min(per, ids.length - row * per);
+        const sx = cx - (cnt * 10 - 4) / 2;
+        rr(ctx, sx + col * 10, cy + 22 + row * 11, 6, 6, 1.5);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fill();
+      });
+    }
+  }
+
+  function zoneH(ids) {
+    if (!ids.length) return 14;
+    const rows = Math.ceil(ids.length / CAP);
+    return rows * CARD_H + (rows - 1) * GAP + 14;
+  }
+
+  async function render() {
+    const pairs = await Promise.all(MOVIES.map(async m => [m.id, await loadArt(m.id)]));
+    const art = Object.fromEntries(pairs);
+
+    const poolIds = state.placements.pool || [];
+    const rowsData = TIERS.map(t => ({ tier: t, ids: state.placements[t.id] || [] }));
+    const showPool = poolIds.length > 0;
+
+    const headerH = 132, rowGap = 5;
+    let total = headerH;
+    rowsData.forEach(r => { total += Math.max(zoneH(r.ids), 112) + rowGap; });
+    if (showPool) total += Math.max(zoneH(poolIds), 96) + rowGap;
+    total += 108;
+
+    const cv = document.createElement('canvas');
+    const S = 2;
+    cv.width = W * S;
+    cv.height = Math.ceil(total * S);
+    const ctx = cv.getContext('2d');
+    ctx.scale(S, S);
+
+    ctx.fillStyle = '#0a0e17';
+    ctx.fillRect(0, 0, W, total);
+
+    const glow = ctx.createRadialGradient(W / 2, -60, 20, W / 2, -60, 460);
+    glow.addColorStop(0, 'rgba(70,100,220,0.22)');
+    glow.addColorStop(1, 'rgba(70,100,220,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, headerH);
+
+    setLS(ctx, '3px');
+    txt(ctx, 'CHRISTOPHER NOLAN FILMOGRAPHY · ULTIMATE TIER LIST (1998 – 2026)',
+        W / 2, 42, '600 10px -apple-system,sans-serif', 'rgba(210,225,255,0.25)', 'center');
+    setLS(ctx, '1.2px');
+    txt(ctx, '克里斯托弗·诺兰 生平电影「夯/拉」天梯榜',
+        W / 2, 74, '800 29px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif', '#eef2ff', 'center');
+
+    const chipFont = '500 11px -apple-system,"PingFang SC",sans-serif';
+    const chipItems = TIERS.map(t => ({
+      text: `${t.label}: ${(state.placements[t.id] || []).length}部`,
+      strong: false,
+    }));
+    chipItems.push({ text: '全13部长片', strong: true });
+    ctx.font = chipFont;
+    const cw = chipItems.map(c => ctx.measureText(c.text).width + 22);
+    let chx = W / 2 - (cw.reduce((a, b) => a + b + 8, -8)) / 2;
+    chipItems.forEach((c, i) => {
+      rr(ctx, chx, 92, cw[i], 21, 11);
+      ctx.fillStyle = c.strong ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.06)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      txt(ctx, c.text, chx + cw[i] / 2, 106, chipFont,
+          c.strong ? '#dde4f0' : 'rgba(210,225,255,0.48)', 'center');
+      chx += cw[i] + 8;
+    });
+
+    let y = headerH + 14;
+    const zxBase = MX + LABEL_W + 6;
+
+    const drawRow = (ids, tier) => {
+      const rh = Math.max(zoneH(ids), tier ? 112 : 96);
+      rr(ctx, MX, y, CW, rh, 14);
+      ctx.fillStyle = '#111827';
+      ctx.fill();
+      ctx.save();
+      rr(ctx, MX, y, CW, rh, 14);
+      ctx.clip();
+      if (tier) {
+        drawLabel(ctx, tier, ids, MX, y, rh);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        ctx.fillRect(MX, y, LABEL_W, rh);
+        txt(ctx, '待定', MX + LABEL_W / 2, y + rh / 2 - 2,
+            '700 16px -apple-system,"PingFang SC",sans-serif', 'rgba(210,225,255,0.48)', 'center');
+        txt(ctx, '拖至上方分级', MX + LABEL_W / 2, y + rh / 2 + 15,
+            '400 9.5px -apple-system,sans-serif', 'rgba(210,225,255,0.25)', 'center');
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.beginPath();
+        ctx.moveTo(MX + LABEL_W + 0.5, y + 4);
+        ctx.lineTo(MX + LABEL_W + 0.5, y + rh - 4);
+        ctx.stroke();
+      }
+      ids.forEach((id, i) => {
+        const col = i % CAP, row = Math.floor(i / CAP);
+        drawCard(ctx, getMovie(id), art[id],
+                 zxBase + col * (CARD_W + GAP), y + 7 + row * (CARD_H + GAP));
+      });
+      ctx.restore();
+      rr(ctx, MX, y, CW, rh, 14);
+      ctx.lineWidth = 1;
+      if (tier) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.stroke();
+      } else {
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      y += rh + rowGap;
+    };
+
+    rowsData.forEach(r => drawRow(r.ids, r.tier));
+    if (showPool) drawRow(poolIds, null);
+
+    y += 12;
+    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+    ctx.beginPath();
+    ctx.moveTo(MX, y + 0.5);
+    ctx.lineTo(W - MX, y + 0.5);
+    ctx.stroke();
+    y += 26;
+    setLS(ctx, '3px');
+    txt(ctx, 'CHRISTOPHER NOLAN MASTER FILMOGRAPHY RANKING',
+        W / 2, y, '600 9.5px -apple-system,sans-serif', 'rgba(210,225,255,0.25)', 'center');
+    setLS(ctx, '0px');
+    y += 26;
+
+    const fFilms = [...MOVIES].sort((a, b) => a.year - b.year);
+    const fFont = '400 10.5px -apple-system,"PingFang SC",sans-serif';
+    ctx.font = fFont;
+    const fw = fFilms.map(m => Math.max(ctx.measureText(m.cn).width, 24) + 20);
+    let fx = W / 2 - fw.reduce((a, b) => a + b, 0) / 2;
+    fFilms.forEach((m, i) => {
+      txt(ctx, m.cn, fx + fw[i] / 2, y, fFont, 'rgba(210,225,255,0.32)', 'center');
+      txt(ctx, String(m.year), fx + fw[i] / 2, y + 13,
+          '400 8px -apple-system,sans-serif', 'rgba(255,255,255,0.2)', 'center');
+      if (i < fFilms.length - 1) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+        ctx.beginPath();
+        ctx.moveTo(fx + fw[i] + 0.5, y - 8);
+        ctx.lineTo(fx + fw[i] + 0.5, y + 16);
+        ctx.stroke();
+      }
+      fx += fw[i];
+    });
+
+    y += 34;
+    const d = new Date();
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    txt(ctx, `nolan-tier-list · ${ds}`,
+        W / 2, y, '400 9px -apple-system,sans-serif', 'rgba(210,225,255,0.16)', 'center');
+
+    return cv;
+  }
+
+  async function download() {
+    const cv = await render();
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    a.download = `nolan-tier-list-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  return { download };
+})();
+
+function wireExportBtn(btn) {
+  btn.addEventListener('click', async () => {
+    if (btn.classList.contains('busy')) return;
+    btn.classList.add('busy');
+    showToast('正在生成图片…');
+    try {
+      await EXPORT.download();
+      showToast('图片已导出 ✓');
+    } catch (err) {
+      showToast('导出失败：' + err.message);
+    } finally {
+      btn.classList.remove('busy');
     }
   });
 }
