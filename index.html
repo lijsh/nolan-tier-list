@@ -169,6 +169,9 @@ body {
   overflow: hidden;
   cursor: grab;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* suppress iOS long-press menu */
+  touch-action: none;          /* hand all touch events to our drag handler */
   border: 1px solid rgba(255,255,255,0.08);
   transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.18s;
   flex-shrink: 0;
@@ -362,16 +365,44 @@ body.drag-active .movie-card:not(.dragging) { transition: none; }
 }
 #status-toast.visible { opacity: 1; }
 
-/* ── Responsive ── */
+/* ── Responsive — Tablet (≤780px) ── */
 @media (max-width: 780px) {
-  .tier-label, .pool-label { width: 70px; min-width: 70px; }
-  .tier-name { font-size: 18px; }
+  .app-header { padding: 12px 16px 10px; }
+  .main-title { font-size: 22px; }
+  .board-wrap { padding: 6px 10px 32px; gap: 5px; }
+  .tier-label, .pool-label { width: 68px; min-width: 68px; padding: 10px 8px; }
+  .tier-name { font-size: 20px; }
+  .pool-name { font-size: 16px; }
   .tier-badge { display: none; }
-  .main-title { font-size: 20px; }
-  .app-header { padding: 14px 14px 12px; }
-  .board-wrap { padding: 8px 8px 40px; gap: 5px; }
-  .movie-card { width: 86px; }
-  .poster { height: 108px; }
+  .tier-dots { display: none; }
+  .movie-card { width: 84px; }
+  .poster { height: 107px; }
+  .cn-title { font-size: 10.5px; }
+  .movie-meta { font-size: 6.5px; }
+}
+
+/* ── Responsive — Phone (≤480px) ── */
+@media (max-width: 480px) {
+  .app-header { padding: 10px 12px 10px; }
+  .eyebrow { display: none; }
+  .main-title { font-size: 17px; line-height: 1.25; }
+  .chips { gap: 5px; }
+  .chip { font-size: 10px; padding: 2px 9px; }
+  .btn-reset { font-size: 10px; padding: 2px 9px; }
+  .board-wrap { padding: 5px 6px 24px; gap: 4px; }
+  .tier-label, .pool-label { width: 50px; min-width: 50px; padding: 8px 4px; }
+  .tier-name { font-size: 15px; }
+  .pool-name { font-size: 13px; }
+  .pool-sub { font-size: 7.5px; line-height: 1.4; }
+  .dropzone { gap: 5px; padding: 5px 5px 5px 4px; }
+  .movie-card { width: 72px; }
+  .poster { height: 92px; }
+  .poster-info { padding: 14px 4px 5px; }
+  .poster-en { font-size: 4.8px; }
+  .cn-title { font-size: 9.5px; margin-bottom: 1px; }
+  .movie-meta { font-size: 6px; }
+  .app-footer { padding: 14px 12px 20px; }
+  .footer-film { padding: 0 6px; font-size: 9px; }
 }
 </style>
 </head>
@@ -1106,6 +1137,118 @@ function tickAutoScroll(clientY) {
 }
 function stopAutoScroll() {
   if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+}
+
+// ─── Touch Drag & Drop ─────────────────────────────────────────────────────────────────────────
+// (Mirrors mouse drag-and-drop for touch screens. HTML5 drag API doesn't fire on mobile.)
+{
+  let tCard = null;   // card the user is touching
+  let tGhost = null;  // visual clone that follows the finger
+  let tStartX = 0, tStartY = 0;
+  let ghostW = 0, ghostH = 0;
+  let tDragging = false;
+  const DRAG_PX = 8; // pixels before we commit to a drag gesture
+
+  function onTouchStart(e) {
+    const card = e.target.closest('.movie-card');
+    if (!card) return;
+    tCard   = card;
+    tStartX = e.touches[0].clientX;
+    tStartY = e.touches[0].clientY;
+    tDragging = false;
+    // Non-passive so we can preventDefault in onTouchMove when dragging
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+  }
+
+  function onTouchMove(e) {
+    if (!tCard) return;
+    const t = e.touches[0];
+
+    if (!tDragging) {
+      // Haven't moved far enough yet — wait
+      if (Math.hypot(t.clientX - tStartX, t.clientY - tStartY) < DRAG_PX) return;
+
+      // ─ Drag begins ─
+      tDragging = true;
+      draggingId = tCard.dataset.id;
+      tCard.classList.add('dragging');
+      document.body.classList.add('drag-active');
+
+      const r = tCard.getBoundingClientRect();
+      ghostW = r.width;
+      ghostH = r.height;
+
+      tGhost = tCard.cloneNode(true);
+      Object.assign(tGhost.style, {
+        position:      'fixed',
+        left:          (tStartX - ghostW / 2) + 'px',
+        top:           (tStartY - ghostH / 2) + 'px',
+        width:         ghostW + 'px',
+        pointerEvents: 'none',   // transparent to elementFromPoint
+        zIndex:        '9999',
+        opacity:       '0.9',
+        transform:     'scale(1.08) rotate(-1.5deg)',
+        transition:    'none',
+        boxShadow:     '0 20px 48px rgba(0,0,0,0.75)',
+      });
+      document.body.appendChild(tGhost);
+    }
+
+    e.preventDefault(); // block page scroll while card is in flight
+
+    // Move ghost to follow finger
+    tGhost.style.left = (t.clientX - ghostW / 2) + 'px';
+    tGhost.style.top  = (t.clientY - ghostH / 2) + 'px';
+
+    // Highlight the dropzone under the finger
+    // (ghost has pointer-events:none so elementFromPoint sees through it)
+    document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+    document.elementFromPoint(t.clientX, t.clientY)
+      ?.closest('.dropzone')
+      ?.classList.add('drag-over');
+
+    tickAutoScroll(t.clientY);
+  }
+
+  function onTouchEnd(e) {
+    // Always remove the non-passive move listener
+    document.removeEventListener('touchmove', onTouchMove);
+
+    if (!tDragging) {
+      // Was just a tap — nothing to do
+      tCard = null;
+      return;
+    }
+
+    const t    = e.changedTouches[0];
+    // Find the dropzone under the finger (ghost is invisible to this call)
+    const zone = document.elementFromPoint(t.clientX, t.clientY)?.closest('.dropzone');
+
+    // ─ Clean up visual state ─
+    document.body.removeChild(tGhost); tGhost = null;
+    tCard.classList.remove('dragging');
+    document.querySelectorAll('.dropzone').forEach(z => z.classList.remove('drag-over'));
+    document.body.classList.remove('drag-active');
+    stopAutoScroll();
+
+    if (zone) {
+      // Insert card at the correct position within the zone and commit
+      const after = getDropAfter(zone, t.clientY);
+      if (!after) zone.appendChild(tCard);
+      else        zone.insertBefore(tCard, after);
+      commitDrop(zone.dataset.tier, zone);
+    } else {
+      // Dropped outside any zone — revert
+      draggingId = null;
+      render();
+    }
+
+    tCard = null; tDragging = false; draggingId = null;
+  }
+
+  document.addEventListener('touchstart',  onTouchStart, { passive: true });
+  document.addEventListener('touchend',    onTouchEnd,   { passive: true });
+  document.addEventListener('touchcancel', onTouchEnd,   { passive: true });
 }
 
 // ─── Reset ─────────────────────────────────────────────────────────────────────────────────────────
