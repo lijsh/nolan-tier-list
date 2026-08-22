@@ -416,6 +416,7 @@ body.drag-active .movie-card:not(.dragging) { transition: none; }
   .footer-film { padding: 0 6px; font-size: 9px; }
 }
 </style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="d4ae99a5-4588-429e-9c43-3da0a1322907"></script>
 </head>
 <body>
 
@@ -446,6 +447,11 @@ body.drag-active .movie-card:not(.dragging) { transition: none; }
 <div id="status-toast"></div>
 
 <script>
+// ─── Analytics ─────────────────────────────────────────────────────────────────
+function track(name, data) {
+  if (window.umami) window.umami.track(name, data);
+}
+
 // ─── Movie Data ────────────────────────────────────────────────────────────────
 const MOVIES = [
   {
@@ -1101,6 +1107,12 @@ function getDropAfter(zone, clientY) {
 }
 
 function commitDrop(tierId, zone) {
+  // Analytics: report only when the movie actually moves to a different tier
+  const fromTier = Object.keys(state.placements).find(k => (state.placements[k] || []).includes(draggingId));
+  if (fromTier !== tierId) {
+    const movie = MOVIES.find(m => m.id === draggingId);
+    track('vote', { movie: movie?.cn ?? draggingId, en: movie?.en ?? '', from: fromTier ?? 'none', to: tierId });
+  }
   // Remove from every tier
   for (const key of Object.keys(state.placements)) {
     state.placements[key] = (state.placements[key] || []).filter(id => id !== draggingId);
@@ -1281,6 +1293,7 @@ function wireResetBtn(btn) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
       showToast('已重置，全部影片回到待定区');
+      track('reset-list');
     } else {
       this.classList.add('confirm');
       this.textContent = '再次确认';
@@ -1590,6 +1603,7 @@ function wireExportBtn(btn) {
   btn.addEventListener('click', async () => {
     if (btn.classList.contains('busy')) return;
     btn.classList.add('busy');
+    track('export-png');
     showToast('正在生成图片…');
     try {
       await EXPORT.download();
